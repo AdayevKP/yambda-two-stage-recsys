@@ -1,0 +1,36 @@
+[project]
+name = "yambda-two-stage-recsys"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "Adayev Kirill", email = "adayevkp@gmail.com" }
+]
+requires-python = ">=3.15.2"
+dependencies = [
+    "duckdb>=2.0.1",
+    "huggingface-hub>=2.8.0",
+    "numpy>=2.5.5",
+    "polars>=2.2.0",
+    "pyarrow>=26.0.1",
+]
+
+[project.scripts]
+yambda-two-stage-recsys = "yambda_two_stage_recsys:main"
+
+[build-system]
+requires = ["uv_build>=0.14.0,<0.15.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "ipykernel>=7.4.0",
+    "pyright>=1.1.414",
+    "pytest>=9.2.0",
+    "ruff>=0.17.8",
+]
+
+[tool.pyright]
+include = ["src"]
+pythonVersion = "3.15"
+typeCheckingMode = "standard"
