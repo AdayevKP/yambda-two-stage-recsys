@@ -32,6 +32,17 @@ dev = [
     "ruff>=0.17.8",
 ]
 
+[tool.ruff]
+line-length = 120
+indent-width = 4
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+skip-magic-trailing-comma = false
+line-ending = "auto"
+docstring-code-format = false
+
 [tool.pyright]
 include = ["src"]
 pythonVersion = "3.15"
