@@ -7,8 +7,9 @@ from yambda_two_stage_recsys.data.preprocessing import (
     DAY,
     GAP,
     LAST_TIMESTAMP,
-    SplittedData,
-    split_data,
+    Split,
+    split_test,
+    split_validation,
 )
 
 TEST_START = LAST_TIMESTAMP - DAY
@@ -61,27 +62,21 @@ def listens() -> pl.LazyFrame:
     )
 
 
-@pytest.fixture(params=[False, True], ids=["without_val", "with_val"])
-def split(request: pytest.FixtureRequest, listens: pl.LazyFrame) -> SplittedData:
-    return split_data(listens, validation_split=request.param)
+@pytest.fixture
+def test_split_result(listens: pl.LazyFrame) -> Split:
+    """(train, test): train ends GAP before the test window."""
+    return split_test(listens)
 
 
 @pytest.fixture
-def split_without_val(listens: pl.LazyFrame) -> SplittedData:
-    return split_data(listens, validation_split=False)
+def validation_split_result(listens: pl.LazyFrame) -> Split:
+    """(train, validation): train ends GAP before the validation window."""
+    return split_validation(listens)
 
 
-@pytest.fixture
-def split_with_val(listens: pl.LazyFrame) -> SplittedData:
-    return split_data(listens, validation_split=True)
-
-
-def test_without_validation_has_no_validation_split(split_without_val: SplittedData):
-    assert split_without_val.validation is None
-
-
-def test_train_boundaries_without_validation(split_without_val: SplittedData, rows: Callable):
-    assert rows(split_without_val.train) == [
+def test_test_split_boundaries(test_split_result: Split, rows: Callable):
+    train, test = test_split_result
+    assert rows(train) == [
         (1, TRAIN_END_WITH_VAL - 1),
         (1, TRAIN_END_WITH_VAL),
         (1, VAL_START),
@@ -89,34 +84,32 @@ def test_train_boundaries_without_validation(split_without_val: SplittedData, ro
         (1, VAL_END - 1),
         (2, VAL_START),
     ]
-    assert rows(split_without_val.test) == [(1, TEST_START), (1, TEST_START + 1)]
+    assert rows(test) == [(1, TEST_START), (1, TEST_START + 1)]
 
 
-def test_train_and_validation_boundaries_with_validation(split_with_val: SplittedData, rows: Callable):
-    assert split_with_val.validation is not None
-    assert rows(split_with_val.train) == [(1, TRAIN_END_WITH_VAL - 1)]
-    assert rows(split_with_val.validation) == [(1, VAL_START), (1, VAL_START + 1), (1, VAL_END - 1)]
-    assert rows(split_with_val.test) == [(1, TEST_START), (1, TEST_START + 1)]
+def test_test_drops_users_not_in_train(test_split_result: Split):
+    _, test = test_split_result
+    assert 3 not in test.collect()["uid"].to_list()
 
 
-def test_validation_drops_users_not_in_train(split_with_val: SplittedData):
-    assert split_with_val.validation is not None
-    assert 2 not in split_with_val.validation.collect()["uid"].to_list()
+def test_test_keeps_items_not_in_train(test_split_result: Split):
+    train, test = test_split_result
+    assert COLD_ITEM not in train.collect()["item_id"].to_list()
+    assert COLD_ITEM in test.collect()["item_id"].to_list()
 
 
-def test_validation_keeps_items_not_in_train(split_with_val: SplittedData):
-    assert split_with_val.validation is not None
-    assert COLD_VAL_ITEM not in split_with_val.train.collect()["item_id"].to_list()
-    assert COLD_VAL_ITEM in split_with_val.validation.collect()["item_id"].to_list()
+def test_validation_split_boundaries(validation_split_result: Split, rows: Callable):
+    train, validation = validation_split_result
+    assert rows(train) == [(1, TRAIN_END_WITH_VAL - 1)]
+    assert rows(validation) == [(1, VAL_START), (1, VAL_START + 1), (1, VAL_END - 1)]
 
 
-def test_test_boundaries(split: SplittedData, rows: Callable):
-    assert rows(split.test) == [(1, TEST_START), (1, TEST_START + 1)]
+def test_validation_drops_users_not_in_train(validation_split_result: Split):
+    _, validation = validation_split_result
+    assert 2 not in validation.collect()["uid"].to_list()
 
 
-def test_test_drops_users_not_in_train(split: SplittedData):
-    assert 3 not in split.test.collect()["uid"].to_list()
-
-
-def test_test_keeps_items_not_in_train(split: SplittedData):
-    assert COLD_ITEM in split.test.collect()["item_id"].to_list()
+def test_validation_keeps_items_not_in_train(validation_split_result: Split):
+    train, validation = validation_split_result
+    assert COLD_VAL_ITEM not in train.collect()["item_id"].to_list()
+    assert COLD_VAL_ITEM in validation.collect()["item_id"].to_list()
