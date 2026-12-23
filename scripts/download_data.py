@@ -26,6 +26,7 @@ def main(size: str, local_dir: str) -> None:
         allow_patterns=[
             f"flat/{size}/listens.parquet",
             f"flat/{size}/likes.parquet",
+            f"flat/{size}/multi_event.parquet",
         ],
         local_dir=local_dir,
     )
