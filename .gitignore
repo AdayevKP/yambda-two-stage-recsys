@@ -1,3 +1,4 @@
 /data
 /benchmarks
 .vscode
+__pycache__

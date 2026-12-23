@@ -1,4 +1,4 @@
-.PHONY: help download download-50m download-500m download-5b typecheck format format-check format-staged
+.PHONY: help download download-50m download-500m download-5b typecheck test format format-check
 
 SIZE ?= 50m
 DATA_DIR ?= data/raw
@@ -10,6 +10,7 @@ help:
 	@echo "  download-500m   Download the 500m dataset"
 	@echo "  download-5b     Download the 5b dataset"
 	@echo "  typecheck       Run pyright checks"
+	@echo "  test            Run all tests with pytest"
 	@echo "  format          Format all Python files and notebooks with ruff"
 	@echo "  format-check    Show files ruff would reformat, without changing them"
 
@@ -27,6 +28,9 @@ download-5b:
 
 typecheck:
 	uv run pyright
+
+test:
+	uv run pytest
 
 format:
 	uv run ruff format .
