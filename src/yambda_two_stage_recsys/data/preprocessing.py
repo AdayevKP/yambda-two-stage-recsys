@@ -1,14 +1,3 @@
-import dataclasses as dc
-
-import polars as pl
-
-LAST_TIMESTAMP = 26000000
-HOUR = 60 * 60
-DAY = HOUR * 24
-GAP = 30 * 60
-
-LISTENS_PATH = "../data/raw/flat/50m/listens.parquet"
-
 """
 frame schema:
     uid	u32
@@ -20,6 +9,22 @@ frame schema:
 
 Split based on docs/evaluation_protocol.md
 """
+
+import dataclasses as dc
+
+import polars as pl
+
+LAST_TIMESTAMP = 26000000
+HOUR = 60 * 60
+DAY = HOUR * 24
+GAP = 30 * 60
+
+LISTENS_PATH = "../data/raw/flat/50m/listens.parquet"
+
+TEST_START = LAST_TIMESTAMP - DAY
+VALIDATION_END = TEST_START - GAP
+VALIDATION_START = VALIDATION_END - DAY
+
 
 type Split = tuple[pl.LazyFrame, pl.LazyFrame]
 
@@ -36,11 +41,11 @@ def _split(lazy_lf: pl.LazyFrame, bound: int, gap: int, end: int | None = None) 
 
 
 def split_validation(listens_lf: pl.LazyFrame) -> Split:
-    return _split(listens_lf, bound=LAST_TIMESTAMP - DAY - GAP - DAY, gap=GAP, end=LAST_TIMESTAMP - DAY - GAP)
+    return _split(listens_lf, bound=VALIDATION_START, gap=GAP, end=VALIDATION_END)
 
 
 def split_test(listens_lf: pl.LazyFrame) -> Split:
-    return _split(listens_lf, bound=LAST_TIMESTAMP - DAY, gap=GAP)
+    return _split(listens_lf, bound=TEST_START, gap=GAP)
 
 
 def load_data() -> Split:

@@ -4,19 +4,16 @@ import polars as pl
 import pytest
 
 from yambda_two_stage_recsys.data.preprocessing import (
-    DAY,
     GAP,
-    LAST_TIMESTAMP,
+    TEST_START,
+    VALIDATION_END,
+    VALIDATION_START,
     Split,
     split_test,
     split_validation,
 )
 
-TEST_START = LAST_TIMESTAMP - DAY
-VAL_END = TEST_START - GAP
-VAL_START = VAL_END - DAY
-TRAIN_END_WITH_VAL = VAL_START - GAP
-TRAIN_END_WITHOUT_VAL = TEST_START - GAP  # same moment as VAL_END
+TRAIN_END_WITH_VAL = VALIDATION_START - GAP
 
 COLD_ITEM = 99
 COLD_VAL_ITEM = 98
@@ -45,14 +42,14 @@ def listens() -> pl.LazyFrame:
     data = [
         (1, TRAIN_END_WITH_VAL - 1, 10),  # last second of train (with validation)
         (1, TRAIN_END_WITH_VAL, 11),  # train/validation gap
-        (1, VAL_START, 12),  # first second of validation
-        (1, VAL_START + 1, COLD_VAL_ITEM),  # validation track never seen in train
-        (1, VAL_END - 1, 13),  # last second of validation
-        (1, VAL_END, 14),  # validation/test gap
+        (1, VALIDATION_START, 12),  # first second of validation
+        (1, VALIDATION_START + 1, COLD_VAL_ITEM),  # validation track never seen in train
+        (1, VALIDATION_END - 1, 13),  # last second of validation
+        (1, VALIDATION_END, 14),  # validation/test gap
         (1, TEST_START - 1, 15),  # still in the gap
         (1, TEST_START, 16),  # first second of test
         (1, TEST_START + 1, COLD_ITEM),  # test track never seen in train
-        (2, VAL_START, 20),
+        (2, VALIDATION_START, 20),
         (3, TEST_START, 30),
     ]
     uid, timestamp, item_id = zip(*data)
@@ -79,10 +76,10 @@ def test_test_split_boundaries(test_split_result: Split, rows: Callable):
     assert rows(train) == [
         (1, TRAIN_END_WITH_VAL - 1),
         (1, TRAIN_END_WITH_VAL),
-        (1, VAL_START),
-        (1, VAL_START + 1),
-        (1, VAL_END - 1),
-        (2, VAL_START),
+        (1, VALIDATION_START),
+        (1, VALIDATION_START + 1),
+        (1, VALIDATION_END - 1),
+        (2, VALIDATION_START),
     ]
     assert rows(test) == [(1, TEST_START), (1, TEST_START + 1)]
 
@@ -101,7 +98,7 @@ def test_test_keeps_items_not_in_train(test_split_result: Split):
 def test_validation_split_boundaries(validation_split_result: Split, rows: Callable):
     train, validation = validation_split_result
     assert rows(train) == [(1, TRAIN_END_WITH_VAL - 1)]
-    assert rows(validation) == [(1, VAL_START), (1, VAL_START + 1), (1, VAL_END - 1)]
+    assert rows(validation) == [(1, VALIDATION_START), (1, VALIDATION_START + 1), (1, VALIDATION_END - 1)]
 
 
 def test_validation_drops_users_not_in_train(validation_split_result: Split):
