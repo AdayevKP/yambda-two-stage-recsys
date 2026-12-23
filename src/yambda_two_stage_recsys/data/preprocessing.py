@@ -10,8 +10,6 @@ frame schema:
 Split based on docs/evaluation_protocol.md
 """
 
-import dataclasses as dc
-
 import polars as pl
 
 LAST_TIMESTAMP = 26000000

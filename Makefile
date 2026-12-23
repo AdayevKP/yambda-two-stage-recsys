@@ -11,8 +11,8 @@ help:
 	@echo "  download-5b     Download the 5b dataset"
 	@echo "  typecheck       Run pyright checks"
 	@echo "  test            Run all tests with pytest"
-	@echo "  format          Sort imports and format all Python files and notebooks with ruff"
-	@echo "  format-check    Show unsorted imports and files ruff would reformat, without changing them"
+	@echo "  format          Remove unused imports, sort imports and format all Python files and notebooks with ruff"
+	@echo "  format-check    Show unused or unsorted imports and files ruff would reformat, without changing them"
 
 download:
 	uv run python scripts/download_data.py --size $(SIZE) --local-dir $(DATA_DIR)
@@ -33,9 +33,9 @@ test:
 	uv run pytest
 
 format:
-	uv run ruff check --select I --fix .
+	uv run ruff check --select I,F401 --fix --exit-zero .
 	uv run ruff format .
 
 format-check:
-	uv run ruff check --select I .
+	uv run ruff check --select I,F401 .
 	uv run ruff format --check .
