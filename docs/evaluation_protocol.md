@@ -12,6 +12,8 @@ Validation: 1 day (in the final model that day goes to the training) <br>
 Last timestamp: 26000000 seconds. All values calculated relatively to it <br>
 Test start timestamp: Last timestamp - 1 day seconds <br>
 
+Intervals are opened from the right, e.g: [train_start_ts, train_end_ts)
+
 
 ## Targets
 For "listen" metrics, tracks listened $<50\%$ are filtered out before the split<br>
