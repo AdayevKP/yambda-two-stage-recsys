@@ -32,10 +32,10 @@ def idcg(m: int) -> float:
 
 @pytest.fixture
 def make_ranked() -> Callable[[dict[int, list[int]]], pl.LazyFrame]:
-    """{uid: [item at rank 0, item at rank 1, ...]} -> uid | item_id | rank"""
+    """{uid: [item at rank 1, item at rank 2, ...]} -> uid | item_id | rank"""
 
     def _make(lists: dict[int, list[int]]) -> pl.LazyFrame:
-        rows = [(uid, item, rank) for uid, items in lists.items() for rank, item in enumerate(items)]
+        rows = [(uid, item, rank) for uid, items in lists.items() for rank, item in enumerate(items, start=1)]
         return pl.LazyFrame(rows, schema=["uid", "item_id", "rank"], orient="row")
 
     return _make
@@ -94,7 +94,7 @@ def test_perfect_ranking_scores_one(metric: Metric, make_ranked, make_target):
 
 @pytest.mark.parametrize("metric", [recall, NDCG], ids=["recall", "ndcg"])
 def test_items_beyond_k_are_ignored(metric: Metric, make_ranked, make_target):
-    ranked = make_ranked({1: [X, A]})  # the only hit is at rank 1
+    ranked = make_ranked({1: [X, A]})  # the only hit is at rank 2
     target = make_target({1: [A]})
 
     assert metric(k=1, ranked=ranked, target=target) == 0.0
