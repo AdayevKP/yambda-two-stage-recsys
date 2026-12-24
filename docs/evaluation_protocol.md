@@ -23,7 +23,8 @@ For "listen" metrics, tracks listened $<50\%$ are filtered out before the split<
 From the [source code](https://huggingface.co/datasets/yandex/yambda/blob/main/benchmarks/yambda/processing/timesplit.py#L6): "It (split) retains only those users and items in the validation and test sets that exist in the training set."
 But in all benchmark experiments ```drop_non_train_items=False``` - Whether to drop items that are not in the training set.<br>
 
-So the Items absent from training are *not removed* from the test set and keep only those Users *that appears* in the training set.
+- items absent from training are *not removed* from the test set (1)
+- keep in test set only those Users *that appears* in the training set (2)
 
 Already heard Items are not filtered out from recommendations.
 
@@ -32,17 +33,17 @@ Already heard Items are not filtered out from recommendations.
 Metrics' exact formulas derived from the [benchmarks code](https://huggingface.co/datasets/yandex/yambda/tree/main/benchmarks).
 Paper itself mentioned only formula for the $\mathrm{Coverage}@k$
 
-Note: ranking performed only fot items and users after $<50%$ listened cutoff<br> 
+Note: ranking performed only for items and users after $<50%$ listened cutoff<br> 
 $U$ all ranked users <br>
-$U'$ ranked users that appear in targets <br>
-$I$ all ranked items<br>
+$U'$ all users in target (with the rule (2) it becomes: ranked users that appear in targets) <br>
+$I$ all items<br>
 $r_{u,i}$: the item at position $i$ in user $u$'s ranked list<br>
 $T_u$: user $u$'s target items.<br>
-$`{\mathrm{rel}_{u,i} = \mathbb{1}\left[\, r_{u,i} \in T_u \,\right]}`$<br>
-$n_u$ - length of a user's targets list (repeated items are counted) <br>
+$`{\mathrm{rel}_{u,i} = \mathbb{1}\left[\, r_{u,i} \in T_u \,\right]}`$ (repeated items are not counted)<br>
+$n_u$ - length of a user's targets list (in yambda, repeated items are counted) <br>
 
 ### Recall
-For users with no targets $n_u = \infty$ <br>
+For users with no targets $n_u = \infty$ (but it seems that it never actually happened because upstream code filters aggregates over users in test/val: [code example](https://huggingface.co/datasets/yandex/yambda/blob/main/benchmarks/models/bpr_als/main.py#L189), so it must be just a safeguard)<br>
 $`{\mathrm{Recall@}k = \frac{1}{|U'|} \sum_{u \in U'} \frac{\sum_{i=1}^{k} \mathrm{rel}_{u,i}}{\min(n_u,\, k)}}`$
 
 ### Coverage
