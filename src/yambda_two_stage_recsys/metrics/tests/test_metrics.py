@@ -68,16 +68,6 @@ def test_hits_in_the_middle_of_the_list(metric: Metric, expected: float, make_ra
     assert metric(k=5, ranked=ranked, target=target) == pytest.approx(expected)
 
 
-def test_ndcg_baseline_value(make_ranked, make_target):
-    ranked = make_ranked({1: [X, A, Y, C, Z]})
-    target = make_target({1: [A, B, C]})
-
-    # hits at positions 2 (A) and 4 (C); ideal list has 3 hits at positions 1-3
-    expected = (1 / math.log2(3) + 1 / math.log2(5)) / idcg(3)
-
-    assert NDCG(k=5, ranked=ranked, target=target) == pytest.approx(expected)
-
-
 @pytest.mark.parametrize(
     ("metric", "expected"),
     [

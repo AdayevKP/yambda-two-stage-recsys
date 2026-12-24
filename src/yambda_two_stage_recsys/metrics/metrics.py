@@ -19,7 +19,7 @@ def coverage(k: int, ranked: pl.LazyFrame, items_num: int) -> float:
     """
     Frames are
        ranked: uid | item_id | rank
-       target: uid | item_id | rank
+       target: uid | item_id
     """
     ranked_items_count = (
         ranked.filter(pl.col("rank") < k)
@@ -55,7 +55,7 @@ def recall(k: int, ranked: pl.LazyFrame, target: pl.LazyFrame) -> float:
     """
     Frames are
        ranked: uid | item_id | rank
-       target: uid | item_id | rank
+       target: uid | item_id
     """
     n_u = _user_targets_count(target)
     rel = _items_hits(ranked, target, k)
@@ -74,7 +74,7 @@ def NDCG(k: int, ranked: pl.LazyFrame, target: pl.LazyFrame) -> float:
     """
     Frames are
        ranked: uid | item_id | rank
-       target: uid | item_id | rank
+       target: uid | item_id
     """
     n_u = _user_targets_count(target)
 

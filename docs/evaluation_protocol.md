@@ -33,7 +33,7 @@ Already heard Items are not filtered out from recommendations.
 Metrics' exact formulas derived from the [benchmarks code](https://huggingface.co/datasets/yandex/yambda/tree/main/benchmarks).
 Paper itself mentioned only formula for the $\mathrm{Coverage}@k$
 
-Note: ranking performed only for items and users after $<50%$ listened cutoff<br> 
+Note: ranking performed only for items and users after $<50\%$ listened cutoff<br> 
 $U$ all ranked users <br>
 $U'$ all users in target (with the rule (2) it becomes: ranked users that appear in targets) <br>
 $I$ all items<br>
