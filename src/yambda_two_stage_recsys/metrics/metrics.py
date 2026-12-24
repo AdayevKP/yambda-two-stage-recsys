@@ -2,46 +2,24 @@
 Based on metrics from docs/evaluation_protocol.md
 """
 
-from collections.abc import Callable
-
 import polars as pl
 
-_REGISTERED_METRICS = []
 
-
-def _metric(func: Callable):
-    _REGISTERED_METRICS.append(func)
-    return func
-
-
-def _users_targets_count(target: pl.LazyFrame) -> pl.LazyFrame:
-    return target.group_by(pl.col("uid")).agg(
-        pl.len().alias("n_u")
+def validate_ranked(ranked: pl.LazyFrame) -> None:
+    has_duplicates = (
+        ranked.select(pl.struct("uid", "item_id").is_duplicated().any())
+        .collect()
+        .item()
     )
+    if has_duplicates:
+        raise ValueError("ranked should be deduplicated")
 
 
-def _users_ranking_rel(ranked: pl.LazyFrame, target: pl.LazyFrame, k: int) -> pl.LazyFrame:
-    return (
-        ranked
-        .filter(pl.col("rank") < k)
-        .join(
-            target.select("uid", "item_id")
-            .unique()
-            .with_columns(pl.lit(1).alias("rel")),
-            on=["uid", "item_id"],
-            how="left",
-        )
-        .with_columns(pl.col("rel").fill_null(0))
-    )
-
-
-@_metric
-def coverage(
-    ranked: pl.LazyFrame, _: pl.LazyFrame, k: int, items_num: int
-) -> float:
+def coverage(k: int, ranked: pl.LazyFrame, items_num: int) -> float:
     """
     Frames are
-       uid | item_id | rank
+       ranked: uid | item_id | rank
+       target: uid | item_id | rank
     """
     ranked_items_count = (
         ranked.filter(pl.col("rank") < k)
@@ -52,46 +30,75 @@ def coverage(
     return ranked_items_count / items_num
 
 
-@_metric
-def recall(ranked: pl.LazyFrame, target: pl.LazyFrame, k: int, _: int) -> float:
-    """
-    Frames are
-       uid | item_id | rank
-    """
-    users_targets_count = _users_targets_count(target)
+def _user_targets_count(target: pl.LazyFrame) -> pl.LazyFrame:
+    return target.group_by("uid").agg(pl.len().alias("n_u"))
+
+
+def _items_hits(
+    ranked: pl.LazyFrame, target: pl.LazyFrame, k: int
+) -> pl.LazyFrame:
+    rel = ranked.filter(pl.col("rank") < k).with_columns(pl.lit(1).alias("rel"))
 
     return (
-        _users_ranking_rel(ranked, target, k)
-        .group_by("uid")
+        target.select("uid", "item_id")
+        .unique()
+        .join(
+            rel,
+            how="left",
+            on=["uid", "item_id"],
+        )
+        .with_columns(pl.col("rel").fill_null(0))
+    )
+
+
+def recall(k: int, ranked: pl.LazyFrame, target: pl.LazyFrame) -> float:
+    """
+    Frames are
+       ranked: uid | item_id | rank
+       target: uid | item_id | rank
+    """
+    n_u = _user_targets_count(target)
+    rel = _items_hits(ranked, target, k)
+
+    return (
+        rel.group_by(pl.col("uid"))
         .agg(pl.col("rel").sum().alias("hits_count"))
-        .join(users_targets_count, on="uid", how="inner")
+        .join(n_u, on="uid", how="left")
         .select((pl.col("hits_count") / pl.min_horizontal("n_u", k)).mean())
         .collect()
         .item()
     )
 
 
-@_metric
-def NDCG(
-    ranked: pl.LazyFrame, target: pl.LazyFrame, k: int, _: int
-) -> float:
-    users_targets_count = (
-        _users_targets_count(target)
+def NDCG(k: int, ranked: pl.LazyFrame, target: pl.LazyFrame) -> float:
+    """
+    Frames are
+       ranked: uid | item_id | rank
+       target: uid | item_id | rank
+    """
+    n_u = _user_targets_count(target)
+
+    idcg_table = (
+        pl.LazyFrame()
+        .select(pl.int_range(1, k + 1).alias("min(n_u,k)"))
         .with_columns(
-            pl.int_ranges(1, pl.min_horizontal("n_u", k) + 1)
-            .list.eval(1 / (pl.element() + 1).log(2))
-            .list.sum()
-            .alias("IDCG(u)")
+            (1 / (pl.col("min(n_u,k)") + 1).log(2)).cum_sum().alias("IDCG(u)")
         )
     )
 
+    idcg = (
+        n_u.with_columns(pl.min_horizontal("n_u", k).alias("min(n_u,k)"))
+        .join(idcg_table, on="min(n_u,k)", how="left")
+        .drop("min(n_u,k)")
+    )
+
+    rel = _items_hits(ranked, target, k)
     return (
-        _users_ranking_rel(ranked, target, k)
-        .group_by("uid")
+        rel.group_by(pl.col("uid"))
         .agg(
-            (pl.col("rel") / (pl.col("rank") + 2).log(2)).sum().alias("DCG(u)"),
+            (pl.col("rel") / (pl.col("rank") + 2).log(2)).sum().alias("DCG(u)")
         )
-        .join(users_targets_count, on="uid", how="inner")
+        .join(idcg, on="uid", how="left")
         .select((pl.col("DCG(u)") / pl.col("IDCG(u)")).mean())
         .collect()
         .item()
