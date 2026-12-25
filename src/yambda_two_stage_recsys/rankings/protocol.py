@@ -4,7 +4,7 @@ import polars as pl
 
 
 class Recommender(Protocol):
-    name = ""
+    name: str
 
     def fit(self, train: pl.LazyFrame) -> None: ...
 

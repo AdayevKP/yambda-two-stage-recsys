@@ -15,3 +15,10 @@ inside the docker container
 python scripts/download_data.py --size 50m
 python src/evaluation/evaluate_most_pop.py
 ```
+
+
+## Evaluation protocol
+[Protocol](./docs/evaluation_protocol.md)
+
+## Evaluation results
+[Results](./docs/evaliation_results.md)

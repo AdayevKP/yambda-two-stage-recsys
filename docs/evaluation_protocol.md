@@ -35,8 +35,8 @@ Paper itself mentioned only formula for the $\mathrm{Coverage}@k$
 
 Note: ranking performed only for items and users after $<50\%$ listened cutoff<br>
 $U$ all ranked users <br>
-$U'$ all users in target (with the rule (2) it becomes: ranked users that appear in targets) <br>
-$I$ all ranked items<br>
+$U'$ all users in target <br>
+$I$ all ranked items (distinct items in filtered train data)<br>
 $r_{u,i}$: the item at position $i$ in user $u$'s ranked list<br>
 $T_u$: user $u$'s target items.<br>
 $`{\mathrm{rel}_{u,i} = \mathbb{1}\left[\, r_{u,i} \in T_u \,\right]}`$ (repeated items are not counted)<br>
