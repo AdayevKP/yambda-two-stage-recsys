@@ -18,3 +18,5 @@ uv run src/evaluation/evaluate_most_pop.py --precision 7
 
 Results are matched perfectly up to 7 decimal points, hence I conclude that I replicated benchmark setup and metrics right
 and I could evaluate recommenders against them.
+
+Differences are floating-point noise: their metrics run in 32-bit PyTorch tensors, mine in 64-bit Polars.

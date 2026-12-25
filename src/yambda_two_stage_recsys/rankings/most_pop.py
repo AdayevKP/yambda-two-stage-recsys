@@ -5,7 +5,7 @@ import polars as pl
 
 @dc.dataclass
 class MostPop:
-    n: int = 100
+    top_n: int = 100
     top_n_items: pl.DataFrame = dc.field(default_factory=pl.DataFrame)
     name = "MostPop"
 
@@ -13,12 +13,15 @@ class MostPop:
         self.top_n_items = (
             train.group_by("item_id")
             .agg(pl.len().alias("listens"))
-            .sort("listens", descending=True)
-            .head(self.n)
+            .sort(["listens", "item_id"], descending=[True, False])
+            .head(self.top_n)
             .collect()
         )
 
     def recommend(self, user_ids: pl.Series, k: int) -> pl.LazyFrame:
+        if k > self.top_n:
+            raise ValueError(f"couldn't recommend {k} items, which is more then top-{self.top_n}")
+
         """return: uid | item_id | rank: k distinct tracks per user, rank 1-based."""
         top = self.top_n_items.head(k).with_row_index("rank", offset=1).select("item_id", "rank").lazy()
 

@@ -5,5 +5,6 @@
 !README.md
 !src
 !scripts
+!results
 **/__pycache__
 **/.DS_Store

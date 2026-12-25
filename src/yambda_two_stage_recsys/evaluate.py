@@ -1,23 +1,24 @@
 import polars as pl
 
-from yambda_two_stage_recsys.data.preprocessing import load_data, split_test
 from yambda_two_stage_recsys.metrics import coverage, dcg, ndcg, recall
+from yambda_two_stage_recsys.metrics.metrics import validate_ranked
 from yambda_two_stage_recsys.rankings.protocol import Recommender
 
 
-def evaluate(model: Recommender, data_path: str, ks: list[int]) -> dict[str, str | float]:
-    data = load_data(data_path)
-
-    train, test = split_test(data)
-    users = test.select(pl.col("uid").unique()).collect().to_series()
+def evaluate(model: Recommender, train: pl.LazyFrame, holdout: pl.LazyFrame, ks: list[int]) -> dict[str, str | float]:
+    users = holdout.select(pl.col("uid").unique()).collect().to_series()
 
     model.fit(train)
-    ranked = model.recommend(users, max(ks))
 
-    target = test.select("uid", "item_id")
+    # pre collect data, so metrics won't recalculate it
+    ranked = model.recommend(users, max(ks)).collect().lazy()
+    target = holdout.select("uid", "item_id").collect().lazy()
+
     catalog_size = train.select(pl.col("item_id").n_unique()).collect().item()
 
     evaluated: dict[str, str | float] = {"Model name": model.name}
+
+    validate_ranked(ranked)
     for k in ks:
         evaluated[f"ndcg@{k}"] = ndcg(k, ranked, target)
         evaluated[f"dcg@{k}"] = dcg(k, ranked, target)

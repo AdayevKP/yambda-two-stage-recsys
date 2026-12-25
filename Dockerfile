@@ -18,6 +18,7 @@ RUN --mount=type=cache,target=/root/.cache/uv \
 COPY README.md ./
 COPY src ./src
 COPY scripts ./scripts
+COPY results ./results
 RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --locked --no-dev
 
