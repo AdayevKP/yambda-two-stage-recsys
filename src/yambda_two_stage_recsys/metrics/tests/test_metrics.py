@@ -7,8 +7,8 @@ import polars as pl
 import pytest
 
 from yambda_two_stage_recsys.metrics.metrics import (
-    NDCG,
     coverage,
+    ndcg,
     recall,
     validate_ranked,
 )
@@ -57,7 +57,7 @@ def make_target() -> Callable[[dict[int, list[int]]], pl.LazyFrame]:
     [
         (recall, 2 / 3),
         # DCG = 1/log2(3) + 1/log2(5); IDCG = 1 + 1/log2(3) + 1/log2(4)
-        (NDCG, (1 / math.log2(3) + 1 / math.log2(5)) / idcg(3)),
+        (ndcg, (1 / math.log2(3) + 1 / math.log2(5)) / idcg(3)),
     ],
     ids=["recall", "ndcg"],
 )
@@ -73,7 +73,7 @@ def test_hits_in_the_middle_of_the_list(metric: Metric, expected: float, make_ra
     [
         # one hit; n_u = 5 because repeats count, so the denominator is min(5, 10) = 5
         (recall, 1 / 5),
-        (NDCG, 1 / idcg(5)),
+        (ndcg, 1 / idcg(5)),
     ],
     ids=["recall", "ndcg"],
 )
@@ -84,7 +84,7 @@ def test_repeated_target_counts_once_as_hit_but_fully_in_n_u(metric: Metric, exp
     assert metric(k=10, ranked=ranked, target=target) == pytest.approx(expected)
 
 
-@pytest.mark.parametrize("metric", [recall, NDCG], ids=["recall", "ndcg"])
+@pytest.mark.parametrize("metric", [recall, ndcg], ids=["recall", "ndcg"])
 def test_perfect_ranking_scores_one(metric: Metric, make_ranked, make_target):
     ranked = make_ranked({1: [A, B, C, X, Y]})
     target = make_target({1: [A, B, C]})
@@ -92,7 +92,7 @@ def test_perfect_ranking_scores_one(metric: Metric, make_ranked, make_target):
     assert metric(k=5, ranked=ranked, target=target) == pytest.approx(1.0)
 
 
-@pytest.mark.parametrize("metric", [recall, NDCG], ids=["recall", "ndcg"])
+@pytest.mark.parametrize("metric", [recall, ndcg], ids=["recall", "ndcg"])
 def test_items_beyond_k_are_ignored(metric: Metric, make_ranked, make_target):
     ranked = make_ranked({1: [X, A]})  # the only hit is at rank 2
     target = make_target({1: [A]})
@@ -100,7 +100,7 @@ def test_items_beyond_k_are_ignored(metric: Metric, make_ranked, make_target):
     assert metric(k=1, ranked=ranked, target=target) == 0.0
 
 
-@pytest.mark.parametrize("metric", [recall, NDCG], ids=["recall", "ndcg"])
+@pytest.mark.parametrize("metric", [recall, ndcg], ids=["recall", "ndcg"])
 def test_user_with_no_hits_counts_as_zero_in_average(metric: Metric, make_ranked, make_target):
     hit_only = metric(k=5, ranked=make_ranked({1: [X, A, Y, C, Z]}), target=make_target({1: [A, B, C]}))
 
@@ -110,7 +110,7 @@ def test_user_with_no_hits_counts_as_zero_in_average(metric: Metric, make_ranked
     assert metric(k=5, ranked=ranked, target=target) == pytest.approx(hit_only / 2)
 
 
-@pytest.mark.parametrize("metric", [recall, NDCG], ids=["recall", "ndcg"])
+@pytest.mark.parametrize("metric", [recall, ndcg], ids=["recall", "ndcg"])
 def test_target_user_missing_from_ranked_counts_as_zero(metric: Metric, make_ranked, make_target):
     hit_only = metric(k=5, ranked=make_ranked({1: [X, A, Y, C, Z]}), target=make_target({1: [A, B, C]}))
 
@@ -120,7 +120,7 @@ def test_target_user_missing_from_ranked_counts_as_zero(metric: Metric, make_ran
     assert metric(k=5, ranked=ranked, target=target) == pytest.approx(hit_only / 2)
 
 
-@pytest.mark.parametrize("metric", [recall, NDCG], ids=["recall", "ndcg"])
+@pytest.mark.parametrize("metric", [recall, ndcg], ids=["recall", "ndcg"])
 def test_result_depends_on_rank_not_row_order(metric: Metric, make_ranked, make_target):
     ranked = make_ranked({1: [X, A, Y, C, Z], 2: [B, X, D, Y, Z]})
     target = make_target({1: [A, B, C], 2: [D, D]})

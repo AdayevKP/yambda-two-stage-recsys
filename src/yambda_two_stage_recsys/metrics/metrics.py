@@ -59,7 +59,18 @@ def recall(k: int, ranked: pl.LazyFrame, target: pl.LazyFrame) -> float:
     )
 
 
-def NDCG(k: int, ranked: pl.LazyFrame, target: pl.LazyFrame) -> float:
+def dcg(k: int, ranked: pl.LazyFrame, target: pl.LazyFrame) -> float:
+    rel = _items_hits(ranked, target, k)
+    return (
+        rel.group_by(pl.col("uid"))
+        .agg((pl.col("rel") / (pl.col("rank") + 1).log(2)).sum().alias("DCG(u)"))
+        .select(pl.col("DCG(u)").mean())
+        .collect()
+        .item()
+    )
+
+
+def ndcg(k: int, ranked: pl.LazyFrame, target: pl.LazyFrame) -> float:
     """
     Frames are
        ranked: uid | item_id | rank (1-based: the top item has rank 1)

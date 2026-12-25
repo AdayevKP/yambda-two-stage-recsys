@@ -17,8 +17,6 @@ HOUR = 60 * 60
 DAY = HOUR * 24
 GAP = 30 * 60
 
-LISTENS_PATH = "../data/raw/flat/50m/listens.parquet"
-
 TEST_START = LAST_TIMESTAMP - DAY
 VALIDATION_END = TEST_START - GAP
 VALIDATION_START = VALIDATION_END - DAY
@@ -46,8 +44,8 @@ def split_test(listens_lf: pl.LazyFrame) -> Split:
     return _split(listens_lf, bound=TEST_START, gap=GAP)
 
 
-def load_data() -> Split:
-    listens_lf = pl.scan_parquet(LISTENS_PATH)
+def load_data(listens_path: str) -> pl.LazyFrame:
+    listens_lf = pl.scan_parquet(listens_path)
     filtered_50 = listens_lf.filter(pl.col("played_ratio_pct") >= 50)
 
-    return split_validation(filtered_50)
+    return filtered_50
