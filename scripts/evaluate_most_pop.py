@@ -3,9 +3,9 @@ from pathlib import Path
 
 import click
 
-from common.print_tools import print_comparison
 from yambda_two_stage_recsys.data.preprocessing import load_data, split_test
-from yambda_two_stage_recsys.evaluate import evaluate
+from yambda_two_stage_recsys.evaluation.evaluate import evaluate
+from yambda_two_stage_recsys.evaluation.print_tools import print_comparison
 from yambda_two_stage_recsys.rankings.most_pop import MostPop
 
 LISTENS_PATH = "data/raw/flat/50m/listens.parquet"
