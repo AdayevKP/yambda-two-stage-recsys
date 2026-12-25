@@ -1,0 +1,10 @@
+# Ignore everything except what the Dockerfile copies
+*
+!pyproject.toml
+!uv.lock
+!README.md
+!src
+!scripts
+!results
+**/__pycache__
+**/.DS_Store
