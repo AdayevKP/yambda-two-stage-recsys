@@ -6,7 +6,7 @@ Yambda results description [here](evaluation_protocol.md#measurements-from-bench
 Mine results could be replicated by running
 
 ```bash
-uv run scripts/evaluate_most_pop.py --precision 7
+uv run src/evaluation/evaluate_most_pop.py --precision 7
 ```
 
 #### Yambda-50M dataset results comparison
