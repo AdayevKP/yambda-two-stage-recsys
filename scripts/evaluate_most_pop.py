@@ -2,14 +2,15 @@ import json
 from pathlib import Path
 
 import click
+import polars as pl
 
 from yambda_two_stage_recsys.data.preprocessing import load_data, split_test
-from yambda_two_stage_recsys.evaluation.evaluate import evaluate
-from yambda_two_stage_recsys.evaluation.print_tools import print_comparison
+from yambda_two_stage_recsys.evaluation.evaluate import compare, evaluate
+from yambda_two_stage_recsys.print_tools import print_table
 from yambda_two_stage_recsys.rankings.most_pop import MostPop
 
 LISTENS_PATH = "data/raw/flat/50m/listens.parquet"
-RESULTS_DIR = Path(__file__).resolve().parents[1] / "results"
+RESULTS_DIR = Path("results")
 YAMBDA_RESULTS_PATH = RESULTS_DIR / "yambda_mostpop.json"
 MY_RESULTS_PATH = RESULTS_DIR / "mine_mostpop.json"
 
@@ -43,16 +44,20 @@ def main(precision: int) -> None:
     train, test = split_test(data)
     model = MostPop(100)
 
-    result = evaluate(model, train, test, ks=[10, 50, 100])
-    metrics = {name: float(value) for name, value in result.items() if name != "Model name"}
+    metrics = evaluate(model, train, test, ks=[10, 50, 100])
     save_results(metrics, MY_RESULTS_PATH)
 
-    print_comparison(
-        metrics,
-        load_results(YAMBDA_RESULTS_PATH),
-        result_name=f"{model.name}(Mine)",
-        reference_name=f"{model.name}(yambda)",
-        precision=precision,
+    print_table(
+        pl.DataFrame(
+            compare(
+                metrics,
+                load_results(YAMBDA_RESULTS_PATH),
+                result_name=f"{model.name}(Mine)",
+                reference_name=f"{model.name}(yambda)",
+                precision=precision,
+            )
+        ),
+        precision,
     )
 
 

@@ -20,3 +20,19 @@ Results are matched perfectly up to 7 decimal points, hence I conclude that I re
 and I could evaluate recommenders against them.
 
 Differences are floating-point noise: their metrics run in 32-bit PyTorch tensors, mine in 64-bit Polars.
+
+## Latency
+
+Time of one `recommend(users, k=100)` call on random batches of test users, 5 warm-up and 50 timed calls per batch size.<br>
+Could be replicated by running
+
+```bash
+uv run python scripts/benchmark_most_pop.py
+```
+
+#### Yambda-50M, Apple M1 Pro (10-core CPU), 16 GB RAM, macOS 26.x, CPU only
+| batch_size | p50_ms | p95_ms | users_per_s |
+|------------|--------|--------|-------------|
+| 1          | 0.257  | 0.418  | 3671.937    |
+| 64         | 0.253  | 0.338  | 242733.711  |
+| 1024       | 0.283  | 0.614  | 2854971.964 |

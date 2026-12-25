@@ -18,11 +18,12 @@ class MostPop:
             .collect()
         )
 
-    def recommend(self, user_ids: pl.Series, k: int) -> pl.LazyFrame:
+    def recommend(self, user_ids: pl.Series, k: int) -> pl.DataFrame:
+        """return: uid | item_id | rank: k distinct tracks per user, rank 1-based."""
+
         if k > self.top_n:
             raise ValueError(f"couldn't recommend {k} items, which is more then top-{self.top_n}")
 
-        """return: uid | item_id | rank: k distinct tracks per user, rank 1-based."""
         top = self.top_n_items.head(k).with_row_index("rank", offset=1).select("item_id", "rank").lazy()
 
-        return user_ids.to_frame("uid").lazy().join(top, how="cross")
+        return user_ids.to_frame("uid").lazy().join(top, how="cross").collect()
