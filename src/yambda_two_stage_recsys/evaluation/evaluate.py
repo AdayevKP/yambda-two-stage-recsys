@@ -35,7 +35,6 @@ def compare(
     reference_name: str,
     precision: int,
 ) -> dict[str, list[str]]:
-    """Print both results and the difference of `result` relative to `reference` in percent."""
     if result.keys() != reference.keys():
         raise ValueError(f"Metrics differ: {sorted(result.keys() ^ reference.keys())}")
 

@@ -22,7 +22,7 @@ class MostPop:
         """return: uid | item_id | rank: k distinct tracks per user, rank 1-based."""
 
         if k > self.top_n:
-            raise ValueError(f"couldn't recommend {k} items, which is more then top-{self.top_n}")
+            raise ValueError(f"couldn't recommend {k} items, which is more than top-{self.top_n}")
 
         top = self.top_n_items.head(k).with_row_index("rank", offset=1).select("item_id", "rank").lazy()
 
