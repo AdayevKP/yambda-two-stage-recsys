@@ -13,7 +13,7 @@ docker run --rm -it -v "$PWD/data:/app/data" yambda-two-stage-recsys
 inside the docker container
 ```bash
 python scripts/download_data.py --size 50m
-python src/evaluation/evaluate_most_pop.py
+python scripts/evaluate_most_pop.py
 ```
 
 
@@ -21,4 +21,4 @@ python src/evaluation/evaluate_most_pop.py
 [Protocol](./docs/evaluation_protocol.md)
 
 ## Evaluation results
-[Results](./docs/evaliation_results.md)
+[Results](./docs/evaluation_results.md)

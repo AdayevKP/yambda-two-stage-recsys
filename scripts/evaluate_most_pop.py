@@ -9,7 +9,7 @@ from yambda_two_stage_recsys.evaluation.print_tools import print_comparison
 from yambda_two_stage_recsys.rankings.most_pop import MostPop
 
 LISTENS_PATH = "data/raw/flat/50m/listens.parquet"
-RESULTS_DIR = Path(__file__).resolve().parents[2] / "results"
+RESULTS_DIR = Path(__file__).resolve().parents[1] / "results"
 YAMBDA_RESULTS_PATH = RESULTS_DIR / "yambda_mostpop.json"
 MY_RESULTS_PATH = RESULTS_DIR / "mine_mostpop.json"
 
