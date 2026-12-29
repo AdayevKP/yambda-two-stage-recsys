@@ -9,7 +9,7 @@ import polars as pl
 from yambda_two_stage_recsys.benchmark.latency import benchmark_recommend
 from yambda_two_stage_recsys.data.preprocessing import load_data, split_test
 from yambda_two_stage_recsys.print_tools import print_table
-from yambda_two_stage_recsys.rankings.most_pop import MostPop
+from yambda_two_stage_recsys.recommenders.most_pop import MostPop
 
 LISTENS_PATH = "data/raw/flat/50m/listens.parquet"
 RESULTS_PATH = Path("results/latency_mostpop.json")

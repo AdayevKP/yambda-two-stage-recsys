@@ -118,3 +118,21 @@ Full precision results:
   }
 }
 ```
+
+## Recommenders
+### MostPop
+Top k most listened items among all users
+
+### Decay Pop
+Based on the [yambda implementation](https://huggingface.co/datasets/yandex/yambda/blob/main/benchmarks/models/popularity/main.py#L99)
+which is a interpretation of a [A Re-visit of the Popularity Baseline in Recommender Systems paper](https://arxiv.org/abs/2005.13829) paper's DecayPop 
+
+Item $i$ score calculates as follows:
+
+$$\text{score}(i) = \sum_{e \in E_i} {d}^{\frac{t_{max} - t_e}{w}}$$
+
+$E_i$ - all item training events <br>
+$d$ - decay factor $<1$ (benchmark uses $d=0.9$) <br>
+$w$ - decay period, tuned hyperparameter (benchmark uses values from 30 minutes to 24 hours) <br>
+$t_e$ - event time <br>
+$t_{max}$ - latest available timestamp in a dataset <br>
