@@ -2,7 +2,7 @@ import polars as pl
 
 from yambda_two_stage_recsys.metrics import coverage, dcg, ndcg, recall
 from yambda_two_stage_recsys.metrics.metrics import validate_ranked
-from yambda_two_stage_recsys.rankings.protocol import Recommender
+from yambda_two_stage_recsys.recommenders.protocol import Recommender
 
 
 def evaluate(model: Recommender, train: pl.LazyFrame, holdout: pl.LazyFrame, ks: list[int]) -> dict[str, float]:
