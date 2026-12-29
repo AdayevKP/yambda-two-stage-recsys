@@ -1,3 +1,5 @@
+from collections.abc import Mapping
+
 import polars as pl
 
 
@@ -14,6 +16,6 @@ def print_table(table: pl.DataFrame, precision: int) -> None:
         print(table)
 
 
-def print_results(result: dict[str, float | str], precision: int) -> None:
+def print_results(result: Mapping[str, float | str], precision: int) -> None:
     # columns = sorted(result, key=lambda name: name)
     print_table(pl.DataFrame({name: [result[name]] for name in result}), precision)

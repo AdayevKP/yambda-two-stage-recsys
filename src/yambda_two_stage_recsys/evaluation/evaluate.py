@@ -1,11 +1,20 @@
 import polars as pl
 
-from yambda_two_stage_recsys.metrics import coverage, dcg, ndcg, recall
+from yambda_two_stage_recsys.metrics import (
+    get_all_metrics,
+    get_metric,
+)
 from yambda_two_stage_recsys.metrics.metrics import validate_ranked
 from yambda_two_stage_recsys.recommenders.protocol import Recommender
 
 
-def evaluate(model: Recommender, train: pl.LazyFrame, holdout: pl.LazyFrame, ks: list[int]) -> dict[str, float]:
+def evaluate(
+    model: Recommender,
+    train: pl.LazyFrame,
+    holdout: pl.LazyFrame,
+    ks: list[int],
+    metrics: list[str] | None = None,
+) -> dict[str, float]:
     users = holdout.select(pl.col("uid").unique()).collect().to_series()
 
     model.fit(train)
@@ -14,16 +23,20 @@ def evaluate(model: Recommender, train: pl.LazyFrame, holdout: pl.LazyFrame, ks:
     # pre collect data, so metrics won't recalculate it
     target = holdout.select("uid", "item_id").collect().lazy()
 
-    catalog_size = train.select(pl.col("item_id").n_unique()).collect().item()
-
     validate_ranked(ranked)
 
     evaluated: dict[str, float] = {}
+
     for k in ks:
-        evaluated[f"ndcg@{k}"] = ndcg(k, ranked, target)
-        evaluated[f"dcg@{k}"] = dcg(k, ranked, target)
-        evaluated[f"coverage@{k}"] = coverage(k, ranked, catalog_size)
-        evaluated[f"recall@{k}"] = recall(k, ranked, target)
+        for metric_name in metrics or get_all_metrics():
+            metric = get_metric(metric_name)
+            if metric_name == "coverage":
+                catalog_size = train.select(pl.col("item_id").n_unique()).collect().item()
+                value = metric(k, ranked, catalog_size)
+            else:
+                value = metric(k, ranked, target)
+
+            evaluated[f"{metric_name}@{k}"] = value
 
     return evaluated
 
@@ -46,6 +59,10 @@ def compare(
             difference = f"{(actual - expected) / expected * 100:+z.{precision}f}%"
         else:
             difference = "n/a"
-        columns[name] = [f"{expected:.{precision}f}", f"{actual:.{precision}f}", difference]
+        columns[name] = [
+            f"{expected:.{precision}f}",
+            f"{actual:.{precision}f}",
+            difference,
+        ]
 
     return columns

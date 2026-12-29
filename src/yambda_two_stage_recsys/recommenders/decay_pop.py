@@ -5,7 +5,7 @@ import polars as pl
 
 @dc.dataclass
 class DecayPop:
-    decay_period: float = dc.field(doc="Decay period in hours")
+    decay_period: float = dc.field(doc="Decay period in seconds")
     decay_factor: float = 0.9
 
     top_n: int = 100
@@ -17,9 +17,7 @@ class DecayPop:
         self.top_n_items = (
             train.group_by("item_id")
             .agg(
-                (self.decay_factor ** ((max_timestamp - pl.col("timestamp"))/self.decay_period))
-                .sum()
-                .alias("score")
+                (self.decay_factor ** ((max_timestamp - pl.col("timestamp")) / self.decay_period)).sum().alias("score")
             )
             .sort(["score", "item_id"], descending=[True, False])
             .head(self.top_n)
