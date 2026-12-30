@@ -40,13 +40,9 @@ def tune_decay_window(
                     "top_n": model.top_n,
                 }
             )
-            metrics = evaluate(
-                model, train, holdout, ks=[k], metrics=[selection_metric]
-            )
+            metrics = evaluate(model, train, holdout, ks=[k], metrics=[selection_metric])
             scores[window] = metrics[f"{selection_metric}@{k}"]
-            mlflow.log_metric(
-                mlflow_metric_name(selection_metric, k), scores[window]
-            )
+            mlflow.log_metric(mlflow_metric_name(selection_metric, k), scores[window])
 
     best_window = max(scores, key=lambda h: scores[h])
 
@@ -62,15 +58,12 @@ def tune_decay_window(
     return best_window, scores[best_window]
 
 
-def parse_metric(
-    _: click.Context, __: click.Parameter, value: str
-) -> tuple[str, int]:
+def parse_metric(_: click.Context, __: click.Parameter, value: str) -> tuple[str, int]:
     """Parse "ndcg@10" into ("ndcg", 10)."""
     name, ___, k = value.partition("@")
     if name not in get_all_metrics() or not k.isdecimal() or int(k) < 1:
         raise click.BadParameter(
-            f"{value!r} should look like 'ndcg@10', "
-            f"available metrics: {', '.join(get_all_metrics())}"
+            f"{value!r} should look like 'ndcg@10', available metrics: {', '.join(get_all_metrics())}"
         )
     return name, int(k)
 
@@ -112,9 +105,7 @@ def main(
                 "decay_windows_hours": list(decay_windows_hours),
             }
         )
-        best_window, best_score = tune_decay_window(
-            train, val, metric_name, list(decay_windows_hours), k
-        )
+        best_window, best_score = tune_decay_window(train, val, metric_name, list(decay_windows_hours), k)
         mlflow.log_param("best_decay_window_hours", best_window)
         mlflow.log_metric(mlflow_metric_name(metric_name, k), best_score)
 

@@ -1,10 +1,15 @@
+import json
+from pathlib import Path
+
 import polars as pl
 
+from yambda_two_stage_recsys.data.preprocessing import load_data, split_test
 from yambda_two_stage_recsys.metrics import (
     get_all_metrics,
     get_metric,
 )
 from yambda_two_stage_recsys.metrics.metrics import validate_ranked
+from yambda_two_stage_recsys.print_tools import print_table
 from yambda_two_stage_recsys.recommenders.protocol import Recommender
 
 
@@ -66,3 +71,42 @@ def compare(
         ]
 
     return columns
+
+
+def load_results(path: Path) -> dict[str, float]:
+    """Flatten {"ndcg": {"10": ...}} into {"ndcg@10": ...}."""
+    metrics = json.loads(path.read_text())
+    return {f"{metric}@{k}": value for metric, by_k in metrics.items() for k, value in by_k.items()}
+
+
+def save_results(metrics: dict[str, float], path: Path) -> None:
+    """Save {"ndcg@10": ...} as {"ndcg": {"10": ...}}, the inverse of `load_results`."""
+    nested: dict[str, dict[str, float]] = {}
+    for name, value in metrics.items():
+        metric, k = name.split("@")
+        nested.setdefault(metric, {})[k] = value
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(nested, indent=2) + "\n")
+
+
+def evaluate_against_benchmark(
+    model: Recommender, listens_path: str, results_path: Path, benchmark_results_path: Path, precision: int
+) -> None:
+    """Evaluate the model on test, save its metrics and print them next to the benchmark's."""
+    train, test = split_test(load_data(listens_path))
+
+    metrics = evaluate(model, train, test, ks=[10, 50, 100])
+    save_results(metrics, results_path)
+
+    print_table(
+        pl.DataFrame(
+            compare(
+                metrics,
+                load_results(benchmark_results_path),
+                result_name=f"{model.name}(Mine)",
+                reference_name=f"{model.name}(yambda)",
+                precision=precision,
+            )
+        ),
+        precision,
+    )
