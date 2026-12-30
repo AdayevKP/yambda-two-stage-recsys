@@ -30,6 +30,10 @@ Decay window is 3 hours: both the benchmark and my tuning select it by ndcg@10 o
 uv run scripts/train_decay_pop.py --selection-metric ndcg@10
 ```
 
+ndcg@10 on validation by decay window size. "Step" is the window in minutes, the peak is at 180 minutes (3 hours):
+
+![ndcg@10 on validation by decay window in minutes](val_ndcg_at_10_by_minutes.svg)
+
 Mine results could be replicated by running
 
 ```bash

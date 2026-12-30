@@ -10,7 +10,7 @@ from yambda_two_stage_recsys.data.preprocessing import (
 )
 from yambda_two_stage_recsys.evaluation.evaluate import evaluate
 from yambda_two_stage_recsys.metrics import get_all_metrics
-from yambda_two_stage_recsys.mlflow_tools import mlflow_metric_name
+from yambda_two_stage_recsys.mlflow_tools import to_mlflow_metrics
 from yambda_two_stage_recsys.print_tools import print_table
 from yambda_two_stage_recsys.recommenders.decay_pop import DecayPop
 from yambda_two_stage_recsys.settings import MLFLOW_TRACKING_URI
@@ -27,12 +27,16 @@ def tune_decay_window(
     selection_metric: str,
     decay_windows_hours: list[float],
     k: int,
-) -> tuple[float, float]:
-    """Return the best window and its score. Each window is a nested MLflow run."""
-    scores = {}
+) -> tuple[float, dict[str, float]]:
+    """
+    Return the best window by `selection_metric`@`k` and all its metrics.
+    Every metric is logged at each of KS. Each window is a nested MLflow run.
+    """
+    ks = [10, 50, 100]
+    metrics_by_window: dict[float, dict[str, float]] = {}
     for window in decay_windows_hours:
         with mlflow.start_run(run_name=f"window_{window:g}h", nested=True):
-            model = DecayPop(decay_period=window * HOUR_SECONDS, top_n=k)
+            model = DecayPop(decay_period=window * HOUR_SECONDS, top_n=max(ks))
             mlflow.log_params(
                 {
                     "decay_window_hours": window,
@@ -40,10 +44,22 @@ def tune_decay_window(
                     "top_n": model.top_n,
                 }
             )
-            metrics = evaluate(model, train, holdout, ks=[k], metrics=[selection_metric])
-            scores[window] = metrics[f"{selection_metric}@{k}"]
-            mlflow.log_metric(mlflow_metric_name(selection_metric, k), scores[window])
+            metrics = evaluate(model, train, holdout, ks=ks)
+            metrics_by_window[window] = metrics
 
+            mlflow_metrics = to_mlflow_metrics(metrics)
+            mlflow.log_metrics(mlflow_metrics)
+
+        # logged to the parent run, so UI draws a line: metric value by window size
+        mlflow.log_metrics(
+            {f"{name}_by_minutes": value for name, value in mlflow_metrics.items()},
+            step=int(60 * window),
+        )
+
+    scores = {
+        window: metrics[f"{selection_metric}@{k}"]
+        for window, metrics in metrics_by_window.items()
+    }
     best_window = max(scores, key=lambda h: scores[h])
 
     print_table(
@@ -55,10 +71,12 @@ def tune_decay_window(
         ),
         precision=5,
     )
-    return best_window, scores[best_window]
+    return best_window, metrics_by_window[best_window]
 
 
-def parse_metric(_: click.Context, __: click.Parameter, value: str) -> tuple[str, int]:
+def parse_metric(
+    _: click.Context, __: click.Parameter, value: str
+) -> tuple[str, int]:
     """Parse "ndcg@10" into ("ndcg", 10)."""
     name, ___, k = value.partition("@")
     if name not in get_all_metrics() or not k.isdecimal() or int(k) < 1:
@@ -105,9 +123,11 @@ def main(
                 "decay_windows_hours": list(decay_windows_hours),
             }
         )
-        best_window, best_score = tune_decay_window(train, val, metric_name, list(decay_windows_hours), k)
+        best_window, best_window_metrics = tune_decay_window(
+            train, val, metric_name, list(decay_windows_hours), k
+        )
         mlflow.log_param("best_decay_window_hours", best_window)
-        mlflow.log_metric(mlflow_metric_name(metric_name, k), best_score)
+        mlflow.log_metrics(to_mlflow_metrics(best_window_metrics))
 
     print(f"Best decay window: {best_window} hours")
 
