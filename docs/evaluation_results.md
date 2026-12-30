@@ -45,6 +45,19 @@ uv run scripts/evaluate_decay_pop.py --decay-window-hours 3 --precision 7
 
 Differences are floating-point noise, same as for MostPop.
 
+## Recommenders comparison
+
+My implementations only, evaluated on the test day. DecayPop uses a 3 hours decay window, tuned on validation.
+
+#### Yambda-50M dataset
+| Model         | ndcg@10 | ndcg@50 | ndcg@100 | dcg@10  | dcg@50  | dcg@100 | recall@10 | recall@50 | recall@100 | coverage@10 | coverage@50 | coverage@100 |
+| ------------- | ------- | ------- | -------- | ------- | ------- | ------- | --------- | --------- | ---------- | ----------- | ----------- | ------------ |
+| MostPop       | 0.01724 | 0.01800 | 0.02163  | 0.07439 | 0.15069 | 0.20087 | 0.01585   | 0.02223   | 0.03275    | 0.00002     | 0.00008     | 0.00016      |
+| DecayPop (3h) | 0.02502 | 0.02622 | 0.03159  | 0.10402 | 0.19611 | 0.26144 | 0.02498   | 0.03410   | 0.04914    | 0.00002     | 0.00008     | 0.00016      |
+
+DecayPop is better than MostPop on every ranking metric: +45% ndcg@10 and +50% recall@100.
+Coverage is the same because both recommend one top-k list to all users.
+
 ## Latency
 
 Time of one `recommend(users, k=100)` call on random batches of test users, 5 warm-up and 50 timed calls per batch size.<br>
