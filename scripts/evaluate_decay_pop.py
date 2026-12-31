@@ -2,9 +2,11 @@ from pathlib import Path
 
 import click
 
+from yambda_two_stage_recsys.data.preprocessing import load_data, split_test
 from yambda_two_stage_recsys.evaluation.evaluate import (
     evaluate_against_benchmark,
 )
+from yambda_two_stage_recsys.print_tools import print_table
 from yambda_two_stage_recsys.recommenders.decay_pop import DecayPop
 
 LISTENS_PATH = "data/raw/flat/50m/listens.parquet"
@@ -31,7 +33,9 @@ def main(decay_window_hours: float, precision: int) -> None:
     model = DecayPop(decay_period=decay_window_hours * HOUR_SECONDS, top_n=100)
     my_results_path = RESULTS_DIR / f"mine_decaypop_{decay_window_hours:g}h.json"
 
-    evaluate_against_benchmark(model, LISTENS_PATH, my_results_path, YAMBDA_RESULTS_PATH, precision)
+    train, test = split_test(load_data(LISTENS_PATH))
+    comparison = evaluate_against_benchmark(model, train, test, my_results_path, YAMBDA_RESULTS_PATH, precision)
+    print_table(comparison, precision)
 
 
 if __name__ == "__main__":

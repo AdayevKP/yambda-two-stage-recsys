@@ -6,7 +6,7 @@ from collections.abc import Callable
 
 import polars as pl
 
-_REGISTERED_METRICS: dict[str, Callable] = {}
+_REGISTERED_METRICS: set[str] = set()
 
 
 def _metric(name):
@@ -14,21 +14,14 @@ def _metric(name):
         raise ValueError(f"Metric with name: {name} already registered")
 
     def decorator(func: Callable) -> Callable:
-        _REGISTERED_METRICS[name] = func
+        _REGISTERED_METRICS.add(name)
         return func
 
     return decorator
 
 
-def get_metric(metric: str) -> Callable[..., float]:
-    try:
-        return _REGISTERED_METRICS[metric]
-    except KeyError:
-        raise ValueError(f"Metric with name: {metric} is not registered")
-
-
 def get_all_metrics() -> list[str]:
-    return list(_REGISTERED_METRICS.keys())
+    return sorted(_REGISTERED_METRICS)
 
 
 def validate_ranked(ranked: pl.LazyFrame) -> None:

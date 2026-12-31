@@ -3,13 +3,14 @@ from pathlib import Path
 
 import polars as pl
 
-from yambda_two_stage_recsys.data.preprocessing import load_data, split_test
-from yambda_two_stage_recsys.metrics import (
-    get_all_metrics,
-    get_metric,
+from yambda_two_stage_recsys.metrics import get_all_metrics
+from yambda_two_stage_recsys.metrics.metrics import (
+    coverage,
+    dcg,
+    ndcg,
+    recall,
+    validate_ranked,
 )
-from yambda_two_stage_recsys.metrics.metrics import validate_ranked
-from yambda_two_stage_recsys.print_tools import print_table
 from yambda_two_stage_recsys.recommenders.protocol import Recommender
 
 
@@ -32,14 +33,23 @@ def evaluate(
 
     evaluated: dict[str, float] = {}
 
+    metrics = metrics or get_all_metrics()
+    # only coverage needs it, so don't scan train for other metrics
+    catalog_size = train.select(pl.col("item_id").n_unique()).collect().item() if "coverage" in metrics else 0
+
     for k in ks:
-        for metric_name in metrics or get_all_metrics():
-            metric = get_metric(metric_name)
-            if metric_name == "coverage":
-                catalog_size = train.select(pl.col("item_id").n_unique()).collect().item()
-                value = metric(k, ranked, catalog_size)
-            else:
-                value = metric(k, ranked, target)
+        for metric_name in metrics:
+            match metric_name:
+                case "coverage":
+                    value = coverage(k, ranked, catalog_size)
+                case "recall":
+                    value = recall(k, ranked, target)
+                case "dcg":
+                    value = dcg(k, ranked, target)
+                case "ndcg":
+                    value = ndcg(k, ranked, target)
+                case _:
+                    raise ValueError(f"Unknown metric: {metric_name}")
 
             evaluated[f"{metric_name}@{k}"] = value
 
@@ -90,23 +100,23 @@ def save_results(metrics: dict[str, float], path: Path) -> None:
 
 
 def evaluate_against_benchmark(
-    model: Recommender, listens_path: str, results_path: Path, benchmark_results_path: Path, precision: int
-) -> None:
-    """Evaluate the model on test, save its metrics and print them next to the benchmark's."""
-    train, test = split_test(load_data(listens_path))
-
+    model: Recommender,
+    train: pl.LazyFrame,
+    test: pl.LazyFrame,
+    results_path: Path,
+    benchmark_results_path: Path,
+    precision: int,
+) -> pl.DataFrame:
+    """Evaluate the model on test, save its metrics and return a table comparing them with the benchmark's."""
     metrics = evaluate(model, train, test, ks=[10, 50, 100])
     save_results(metrics, results_path)
 
-    print_table(
-        pl.DataFrame(
-            compare(
-                metrics,
-                load_results(benchmark_results_path),
-                result_name=f"{model.name}(Mine)",
-                reference_name=f"{model.name}(yambda)",
-                precision=precision,
-            )
-        ),
-        precision,
+    return pl.DataFrame(
+        compare(
+            metrics,
+            load_results(benchmark_results_path),
+            result_name=f"{model.name}(Mine)",
+            reference_name=f"{model.name}(yambda)",
+            precision=precision,
+        )
     )
