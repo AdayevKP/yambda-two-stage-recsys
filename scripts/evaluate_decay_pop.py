@@ -18,7 +18,7 @@ HOUR_SECONDS = 60 * 60
     "--decay-window-hours",
     type=click.FloatRange(min=0, min_open=True),
     required=True,
-    help="Decay window in hours, tuned by scripts/train_decay_pop.py.",
+    help="Decay window in hours, selected by scripts/select_decay_window.py.",
 )
 @click.option(
     "--precision",
