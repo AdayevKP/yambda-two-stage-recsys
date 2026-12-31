@@ -42,11 +42,7 @@ def evaluate_decay_windows(
             metrics = evaluate(model, train, holdout, ks=KS)
             rows.append({"decay_window_hours": window, **metrics})
 
-            mlflow_metrics = to_mlflow_metrics(metrics)
-            mlflow.log_metrics(mlflow_metrics)
-
-        # logged to the parent run, so UI draws in a one plot
-        mlflow.log_metrics(mlflow_metrics)
+            mlflow.log_metrics(to_mlflow_metrics(metrics, split="val"))
 
     return rows
 
@@ -87,7 +83,7 @@ def main(decay_windows_hours: tuple[float, ...]) -> None:
         )
         rows = evaluate_decay_windows(train, val, windows)
 
-        best_windows = to_mlflow_metrics(find_best_windows(rows))
+        best_windows = to_mlflow_metrics(find_best_windows(rows), split="val")
         mlflow.log_params({f"best_window_hours_by_{metric}": window for metric, window in best_windows.items()})
 
     RESULTS_PATH.parent.mkdir(parents=True, exist_ok=True)
