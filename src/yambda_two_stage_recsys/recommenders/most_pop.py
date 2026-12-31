@@ -11,7 +11,7 @@ class MostPop:
     name = "MostPop"
 
     def __post_init__(self):
-        self._decay_pop = DecayPop(decay_period=0.0, decay_factor=1, top_n=self.top_n)
+        self._decay_pop = DecayPop(decay_period=float("inf"), decay_factor=1, top_n=self.top_n)
 
     def fit(self, train: pl.LazyFrame) -> None:
         self._decay_pop.fit(train)

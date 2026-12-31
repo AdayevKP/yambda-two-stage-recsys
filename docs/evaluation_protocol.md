@@ -92,7 +92,7 @@ python main.py --device cpu --size 50m --interaction listens --hours 0
 Validation metric for tuning optimal decay window is ```ndcg@10``` .
 Best decay window from benchmark script is 3 hours
 ```bash
-cd /models/popularity
+cd models/popularity
 python main.py --device cpu --size 50m --interaction listens --validation_metric ndcg@10
 ```
 

@@ -47,8 +47,8 @@ def test_decay_pop_scores(train):
     assert scores == pytest.approx({A: 3 * 0.5**4, B: 0.5**2 + 0.5**1, C: 1.0})
 
 
-def test_decay_pop_with_zero_period_counts_listens(train):
-    model = DecayPop(decay_period=0, top_n=3)
+def test_decay_pop_with_inf_period_counts_listens(train):
+    model = DecayPop(decay_period=float("inf"), top_n=3)
     model.fit(train)
 
     assert model.top_n_items.rows() == [(A, 3), (B, 2), (C, 1)]
