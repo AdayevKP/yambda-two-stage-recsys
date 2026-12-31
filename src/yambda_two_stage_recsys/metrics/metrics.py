@@ -2,15 +2,36 @@
 Based on metrics from docs/evaluation_protocol.md
 """
 
+from collections.abc import Callable
+
 import polars as pl
+
+_REGISTERED_METRICS: set[str] = set()
+
+
+def _metric(name):
+    if name in _REGISTERED_METRICS:
+        raise ValueError(f"Metric with name: {name} already registered")
+
+    def decorator(func: Callable) -> Callable:
+        _REGISTERED_METRICS.add(name)
+        return func
+
+    return decorator
+
+
+def get_all_metrics() -> list[str]:
+    return sorted(_REGISTERED_METRICS)
 
 
 def validate_ranked(ranked: pl.LazyFrame) -> None:
     has_duplicates = ranked.select(pl.struct("uid", "item_id").is_duplicated().any()).collect().item()
+
     if has_duplicates:
         raise ValueError("ranked should be deduplicated")
 
 
+@_metric("coverage")
 def coverage(k: int, ranked: pl.LazyFrame, items_num: int) -> float:
     """
     Frames are
@@ -40,6 +61,7 @@ def _items_hits(ranked: pl.LazyFrame, target: pl.LazyFrame, k: int) -> pl.LazyFr
     )
 
 
+@_metric("recall")
 def recall(k: int, ranked: pl.LazyFrame, target: pl.LazyFrame) -> float:
     """
     Frames are
@@ -59,6 +81,7 @@ def recall(k: int, ranked: pl.LazyFrame, target: pl.LazyFrame) -> float:
     )
 
 
+@_metric("dcg")
 def dcg(k: int, ranked: pl.LazyFrame, target: pl.LazyFrame) -> float:
     rel = _items_hits(ranked, target, k)
     return (
@@ -70,6 +93,7 @@ def dcg(k: int, ranked: pl.LazyFrame, target: pl.LazyFrame) -> float:
     )
 
 
+@_metric("ndcg")
 def ndcg(k: int, ranked: pl.LazyFrame, target: pl.LazyFrame) -> float:
     """
     Frames are

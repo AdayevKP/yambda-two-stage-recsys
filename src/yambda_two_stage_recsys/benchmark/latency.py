@@ -3,7 +3,7 @@ import time
 import numpy as np
 import polars as pl
 
-from yambda_two_stage_recsys.rankings.protocol import Recommender
+from yambda_two_stage_recsys.recommenders.protocol import Recommender
 
 
 def benchmark_recommend(

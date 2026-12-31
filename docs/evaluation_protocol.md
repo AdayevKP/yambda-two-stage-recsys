@@ -77,8 +77,10 @@ MostPop: Recommendations based on overall item popularity (the raw number of tra
 ### Measurements from benchmark code
 
 It seems that after paper publishing, code for metrics was changed: https://huggingface.co/datasets/yandex/yambda/discussions/21/files <br>
-So I ran latest benchmark code as follows:
+So I ran latest benchmark code
 
+
+#### Most Pop
 ```bash
 cd models/popularity
 python main.py --device cpu --size 50m --interaction listens --hours 0
@@ -86,35 +88,37 @@ python main.py --device cpu --size 50m --interaction listens --hours 0
 
 `--hours 0` - corresponding to MostPop
 
-and get these results:
+#### Decay Pop
+Validation metric for tuning optimal decay window is ```ndcg@10``` .
+Best decay window from benchmark script is 3 hours
+```bash
+cd models/popularity
+python main.py --device cpu --size 50m --interaction listens --validation_metric ndcg@10
+```
 
-| Dataset    | Model           | ndcg@10 | ndcg@50 | ndcg@100 | dcg@10  | dcg@50  | dcg@100 | recall@10 | recall@50 | recall@100 | coverage@10 | coverage@50 | coverage@100 |
-| ---------- | --------------- | ------- | ------- | -------- | ------- | ------- | ------- | --------- | --------- | ---------- | ----------- | ----------- | ------------ |
-| Yambda-50M | MostPop(yambda) | 0.01724 | 0.01800 | 0.02163  | 0.07439 | 0.15069 | 0.20087 | 0.01585   | 0.02223   | 0.03275    | 0.00002     | 0.00008     | 0.00016      |
+| Dataset    | Model            | ndcg@10 | ndcg@50 | ndcg@100 | dcg@10  | dcg@50  | dcg@100 | recall@10 | recall@50 | recall@100 | coverage@10 | coverage@50 | coverage@100 |
+| ---------- | ---------------- | ------- | ------- | -------- | ------- | ------- | ------- | --------- | --------- | ---------- | ----------- | ----------- | ------------ |
+| Yambda-50M | MostPop(yambda)  | 0.01724 | 0.01800 | 0.02163  | 0.07439 | 0.15069 | 0.20087 | 0.01585   | 0.02223   | 0.03275    | 0.00002     | 0.00008     | 0.00016      |
+| Yambda-50M | DecayPop(yambda) | 0.02502 | 0.02622 | 0.03159  | 0.10402 | 0.19611 | 0.26144 | 0.02498   | 0.03410   | 0.04914    | 0.00002     | 0.00008     | 0.00016      |
 
 Full precision results:
+- [yambda_mostpop.json](../results/yambda_mostpop.json)
+- [yambda_decaypop.json](../results/yambda_decaypop.json)
 
-```json
-{
-  "ndcg": {
-    "10": 0.017240922898054123,
-    "50": 0.01800401695072651,
-    "100": 0.021634645760059357
-  },
-  "dcg": {
-    "10": 0.07438909262418747,
-    "50": 0.1506916880607605,
-    "100": 0.20086616277694702
-  },
-  "recall": {
-    "10": 0.015854638069868088,
-    "50": 0.022229239344596863,
-    "100": 0.03274940326809883
-  },
-  "coverage": {
-    "10": 1.5890722678285963e-5,
-    "50": 7.945361339142981e-5,
-    "100": 0.00015890722678285962
-  }
-}
-```
+## Recommenders
+### MostPop
+Top k most listened items among all users
+
+### Decay Pop
+Based on the [yambda implementation](https://huggingface.co/datasets/yandex/yambda/blob/main/benchmarks/models/popularity/main.py#L99)
+which is a interpretation of a [A Re-visit of the Popularity Baseline in Recommender Systems paper](https://arxiv.org/abs/2005.13829) paper's DecayPop 
+
+Item $i$ score calculates as follows:
+
+$$\text{score}(i) = \sum_{e \in E_i} {d}^{\frac{t_{max} - t_e}{w}}$$
+
+$E_i$ - all item training events <br>
+$d$ - decay factor $<1$ (benchmark uses $d=0.9$) <br>
+$w$ - decay period, tuned hyperparameter (benchmark uses values from 30 minutes to 24 hours) <br>
+$t_e$ - event time <br>
+$t_{max}$ - latest available timestamp in the training set <br>

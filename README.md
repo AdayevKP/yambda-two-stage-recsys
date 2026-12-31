@@ -7,13 +7,12 @@ Two-stage music recommender on Yandex's Yambda dataset
 on your machine
 ```bash
 docker build -t yambda-two-stage-recsys .
-docker run --rm -it -v "$PWD/data:/app/data" yambda-two-stage-recsys
+docker run --rm -it -v "$PWD/data:/app/data" -v "$PWD/results:/app/results" yambda-two-stage-recsys
 ```
 
 inside the docker container
 ```bash
 python scripts/download_data.py --size 50m
-python scripts/evaluate_most_pop.py
 ```
 
 

@@ -13,6 +13,7 @@ help:
 	@echo "  test            Run all tests with pytest"
 	@echo "  format          Remove unused imports, sort imports and format all Python files and notebooks with ruff"
 	@echo "  format-check    Show unused or unsorted imports and files ruff would reformat, without changing them"
+	@echo "  start-ml-flow   Starts local mlflow server"
 
 download:
 	uv run python scripts/download_data.py --size $(SIZE) --local-dir $(DATA_DIR)
@@ -39,3 +40,6 @@ format:
 format-check:
 	uv run ruff check --select I,F401 .
 	uv run ruff format --check .
+
+start-ml-flow:
+	uv run mlflow ui --backend-store-uri sqlite:///mlflow.db --port 5001

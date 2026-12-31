@@ -3,6 +3,11 @@ FROM python:3.15.2-slim
 
 COPY --from=astral/uv:0.14.0 /uv /bin/
 
+# implicit has no prebuilt wheel, so it is compiled
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends build-essential && \
+    rm -rf /var/lib/apt/lists/*
+
 ENV UV_COMPILE_BYTECODE=1 \
     UV_LINK_MODE=copy \
     UV_PYTHON_DOWNLOADS=never \

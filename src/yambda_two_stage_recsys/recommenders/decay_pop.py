@@ -4,16 +4,22 @@ import polars as pl
 
 
 @dc.dataclass
-class MostPop:
+class DecayPop:
+    decay_period: float = dc.field(doc="Decay period in seconds")
+    decay_factor: float = 0.9
+
     top_n: int = 100
     top_n_items: pl.DataFrame = dc.field(default_factory=pl.DataFrame)
-    name = "MostPop"
+    name = "DecayPop"
 
     def fit(self, train: pl.LazyFrame) -> None:
+        max_timestamp = train.select(pl.col("timestamp").max()).collect().item()
         self.top_n_items = (
             train.group_by("item_id")
-            .agg(pl.len().alias("listens"))
-            .sort(["listens", "item_id"], descending=[True, False])
+            .agg(
+                (self.decay_factor ** ((max_timestamp - pl.col("timestamp")) / self.decay_period)).sum().alias("score")
+            )
+            .sort(["score", "item_id"], descending=[True, False])
             .head(self.top_n)
             .collect()
         )
