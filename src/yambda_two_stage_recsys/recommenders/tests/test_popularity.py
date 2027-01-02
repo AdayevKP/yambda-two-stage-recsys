@@ -3,6 +3,7 @@ import pytest
 
 from yambda_two_stage_recsys.recommenders.decay_pop import DecayPop
 from yambda_two_stage_recsys.recommenders.most_pop import MostPop
+from yambda_two_stage_recsys.recommenders.personal_decay_pop import PersonalDecayPop
 from yambda_two_stage_recsys.recommenders.protocol import Recommender
 
 # Readable track names -> integer item ids
@@ -54,7 +55,15 @@ def test_decay_pop_with_inf_period_counts_listens(train):
     assert model.top_n_items.rows() == [(A, 3), (B, 2), (C, 1)]
 
 
-@pytest.mark.parametrize("model", [MostPop(top_n=3), DecayPop(decay_period=PERIOD, top_n=3)], ids=lambda m: m.name)
+@pytest.mark.parametrize(
+    "model",
+    [
+        MostPop(top_n=3),
+        DecayPop(decay_period=PERIOD, top_n=3),
+        PersonalDecayPop(decay_period=PERIOD, global_decay_period=PERIOD, top_n=3),
+    ],
+    ids=lambda m: m.name,
+)
 def test_ties_are_ordered_by_item_id(model):
     train = pl.LazyFrame({"uid": [1, 1, 1], "item_id": [C, A, B], "timestamp": [0, 0, 0]})
     model.fit(train)
@@ -76,9 +85,53 @@ def test_every_user_gets_the_same_top_k(model, train):
     assert by_user[1]["item_id"].to_list() == by_user[99]["item_id"].to_list() == recommended_items(model, k=2)
 
 
-@pytest.mark.parametrize("model", [MostPop(top_n=2), DecayPop(decay_period=PERIOD, top_n=2)], ids=lambda m: m.name)
+@pytest.mark.parametrize(
+    "model",
+    [
+        MostPop(top_n=2),
+        DecayPop(decay_period=PERIOD, top_n=2),
+        PersonalDecayPop(decay_period=PERIOD, global_decay_period=PERIOD, top_n=2),
+    ],
+    ids=lambda m: m.name,
+)
 def test_k_larger_than_top_n_raises(model, train):
     model.fit(train)
 
     with pytest.raises(ValueError, match="top-2"):
         model.recommend(pl.Series([1]), k=3)
+
+
+def test_personal_decay_pop_fills_short_histories_with_global_top():
+    train = pl.LazyFrame(
+        {"uid": [1, 1, 1, 2, 3, 3], "item_id": [1, 2, 3, 1, 4, 1], "timestamp": [0, 20, 40, 5, 41, 42]}
+    )
+    model = PersonalDecayPop(decay_period=PERIOD, global_decay_period=PERIOD, top_n=3)
+    model.fit(train)
+
+    recommended = model.recommend(pl.Series([1, 2, 99]), k=3).sort("uid", "rank")
+
+    assert recommended.columns == ["uid", "item_id", "rank"]
+    assert recommended.rows() == [
+        # full history: personal only
+        (1, 3, 1),
+        (1, 2, 2),
+        (1, 1, 3),
+        # one personal track, then global
+        (2, 1, 1),
+        (2, 4, 2),
+        (2, 3, 3),
+        # not in train: global top
+        (99, 1, 1),
+        (99, 4, 2),
+        (99, 3, 3),
+    ]
+
+
+def test_personal_decay_pop_fallback_uses_global_decay_period(train):
+    model = PersonalDecayPop(decay_period=PERIOD, global_decay_period=float("inf"), decay_factor=0.5, top_n=3)
+    model.fit(train)
+
+    # user 99 is not in train; without decay the global top is ordered by listens count
+    recommended = model.recommend(pl.Series([99]), k=3).sort("rank")
+
+    assert recommended["item_id"].to_list() == [A, B, C]
