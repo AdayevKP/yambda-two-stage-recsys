@@ -66,21 +66,24 @@ If a user played one track five times: n_u = 5, no recommender can achieve $Reca
 
 ### Measurements from the original paper
 
-MostPop: Recommendations based on overall item popularity (the raw number of training rows for that item after the 50% filter)
-
-| Dataset     | Model   | NDCG@10 | NDCG@100 | Recall@10 | Recall@100 | Coverage@10 | Coverage@100 |
-| ----------- | ------- | ------: | -------: | --------: | ---------: | ----------: | -----------: |
-| Yambda-50M  | MostPop |  0.0186 |   0.0249 |    0.0064 |     0.0321 |      0.0000 |       0.0002 |
-| Yambda-500M | MostPop |  0.0173 |   0.0237 |    0.0060 |     0.0309 |      0.0000 |       0.0001 |
-| Yambda-5B   | MostPop |  0.0175 |   0.0239 |    0.0062 |     0.0313 |      0.0000 |       0.0000 |
+| Dataset    | Model    |           NDCG@10 |          NDCG@100 |         Recall@10 |        Recall@100 |       Coverage@10 |      Coverage@100 |
+| ---------- | -------- | ----------------: | ----------------: | ----------------: | ----------------: | ----------------: | ----------------: |
+| Yambda-50M | Random   |            0.0000 |            0.0000 |            0.0000 |            0.0003 |        **0.3677** |        **0.9901** |
+|            | MostPop  |            0.0046 |            0.0097 |            0.0083 |            0.0222 |            0.0001 |            0.0006 |
+|            | DecayPop |        **0.0180** |        **0.0269** |        **0.0333** |        **0.0651** |            0.0001 |            0.0006 |
+|            | ItemKNN  | <ins>0.0125</ins> | <ins>0.0251</ins> | <ins>0.0199</ins> | <ins>0.0648</ins> | <ins>0.1050</ins> | <ins>0.3922</ins> |
+|            | iALS     |            0.0078 |            0.0224 |            0.0103 |            0.0568 |            0.0110 |            0.0554 |
+|            | BPR      |            0.0056 |            0.0187 |            0.0073 |            0.0526 |            0.0464 |            0.1449 |
+|            | SANSA    |            0.0068 |            0.0203 |            0.0105 |            0.0616 |            0.0194 |            0.1601 |
+|            | SASRec   |            0.0100 |            0.0208 |            0.0175 |            0.0603 |            0.0211 |            0.0712 |
 
 ### Measurements from benchmark code
 
 It seems that after paper publishing, code for metrics was changed: https://huggingface.co/datasets/yandex/yambda/discussions/21/files <br>
 So I ran latest benchmark code
 
-
 #### Most Pop
+
 ```bash
 cd models/popularity
 python main.py --device cpu --size 50m --interaction listens --hours 0
@@ -89,8 +92,10 @@ python main.py --device cpu --size 50m --interaction listens --hours 0
 `--hours 0` - corresponding to MostPop
 
 #### Decay Pop
-Validation metric for tuning optimal decay window is ```ndcg@10``` .
+
+Validation metric for tuning optimal decay window is `ndcg@10` .
 Best decay window from benchmark script is 3 hours
+
 ```bash
 cd models/popularity
 python main.py --device cpu --size 50m --interaction listens --validation_metric ndcg@10
@@ -100,7 +105,10 @@ python main.py --device cpu --size 50m --interaction listens --validation_metric
 | ---------- | ---------------- | ------- | ------- | -------- | ------- | ------- | ------- | --------- | --------- | ---------- | ----------- | ----------- | ------------ |
 | Yambda-50M | MostPop(yambda)  | 0.01724 | 0.01800 | 0.02163  | 0.07439 | 0.15069 | 0.20087 | 0.01585   | 0.02223   | 0.03275    | 0.00002     | 0.00008     | 0.00016      |
 | Yambda-50M | DecayPop(yambda) | 0.02502 | 0.02622 | 0.03159  | 0.10402 | 0.19611 | 0.26144 | 0.02498   | 0.03410   | 0.04914    | 0.00002     | 0.00008     | 0.00016      |
+| Yambda-50M | ItemKNN(yambda)  | 0.07320 | 0.07187 | 0.08170  | 0.29504 | 0.51027 | 0.64983 | 0.06643   | 0.08251   | 0.10985    | 0.01726     | 0.05070     | 0.07912      |
 
 Full precision results:
+
 - [yambda_mostpop.json](../results/yambda_mostpop.json)
 - [yambda_decaypop.json](../results/yambda_decaypop.json)
+- [yambda_itemknn.txt](../results/yambda_itemknn.txt)

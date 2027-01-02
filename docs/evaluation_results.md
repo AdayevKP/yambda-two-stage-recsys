@@ -66,23 +66,25 @@ Differences are floating-point noise, same as for MostPop.
 
 EDA for personal recommender [re_listens_eda.ipynb](../notebooks/re_listens_eda.ipynb)
 
-Algorithm [description](./recommenders.md#personal-decaypop)
+Algorithm [description](./recommenders.md#personal-decaypop) <br>
 For fallback global DecayPop, decay window = 3h was used, because in previous section shown that it is an optimal window for DecayPop
 
 ```bash
-uv run scripts/evaluate_decay_windows.py --personalized --fallback-decay-window-hours 3
+uv run scripts/evaluate_decay_windows.py --personalized --fallback-decay-window-hours 3 --decay-windows-hours={0.5,1,2,3,6,12,24,48,72}
 uv run scripts/select_decay_window.py --evaluation-path results/personal_decaypop_windows_evaluation.json --metric ndcg@10
 ```
 
 | decay_window_hours | ndcg@10     |
 | ------------------ | ----------- |
-| 0.50000            | 0.15995     |
+| 0.50000            | 0.15998     |
 | 1.00000            | 0.16895     |
 | 2.00000            | 0.18281     |
 | 3.00000            | 0.19174     |
-| 6.00000            | 0.20425     |
-| 12.00000           | **0.21309** |
+| 6.00000            | 0.20424     |
+| 12.00000           | **0.21308** |
 | 24.00000           | 0.21288     |
+| 48.00000           | 0.20076     |
+| 72.00000           | 0.18988     |
 
 Best decay window by ndcg@10 (see [note](#metric-selection-for-decaypop-algorithms)): 12 hours
 
@@ -100,7 +102,8 @@ Metrics are in the [comparison table](#recommenders-comparison).
 
 ## Recommenders comparison
 
-My implementations only, evaluated on the test day. 
+My implementations only, evaluated on the test day.
+
 - DecayPop uses a 3 hours decay window, tuned on validation: [setup](#decaypop-benchmark).
 - PersonalDecayPop uses a 12 hours decay window, tuned on validation and 3h decay window for fallback global DecayPop: [setup](#personal-decaypop-recommender).
 
@@ -134,11 +137,12 @@ uv run python scripts/benchmark_most_pop.py
 | 64         | 0.253  | 0.338  | 242733.711  |
 | 1024       | 0.283  | 0.614  | 2854971.964 |
 
-
 ## Notes
+
 ### Metric selection for DecayPop algorithms
-For decay pop algorithms ndcg@10 were used because as can bee seen from [formulas](./evaluation_protocol.md#metrics)
-that it is the only (among used) metric that account for order or items. Decay pop algorithms
+
+For decay pop algorithms ndcg@10 were used because as can be seen from [formulas](./evaluation_protocol.md#metrics)
+that there are only (among used) NDCG and DCG metrics, that accounts for order of items. Decay pop algorithms
 put more popular items higher and so only ndcg@k could tell whether order better or worse, so different parameters
 could be differentiated through this metric. k=10 because on average users listen to 25 song per day (finding from [re_listens_eda.ipynb](../notebooks/re_listens_eda.ipynb))
-May it will be beneficial to use k=25 but for comparison with yambda benchmark I've chosen k=10. 
+May it will be beneficial to use k=25 but for comparison with yambda benchmark I've chosen k=10.
